@@ -51,6 +51,7 @@ $("sign").onclick=async()=>{
     const account=(accounts[0]||"").toLowerCase();
     if(account!==ADDRESS){show("err","ERROR: akun Phantom yang aktif beda ("+accounts[0]+"). Ganti ke alamat 0xcf4...6243 dulu, lalu coba lagi.");return;}
     show("info","Menunggu tanda tanganmu di Phantom... setujui popup tanda tangannya.");
+    try{await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x2105"}]});}catch(e){}
     const signature=await window.ethereum.request({method:"personal_sign",params:[message,ADDRESS]});
     if(!signature){show("err","ERROR: tanda tangan kosong dari Phantom. Coba ketuk tombol tanda tangan sekali lagi.");return;}
     $("out").value=JSON.stringify({address:ADDRESS,nonce:$("nonce").value.trim(),message:message,signature:signature},null,2);

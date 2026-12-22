@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tanda Tangan Wallet Synmerco — Seed94</title>
+<style>body{font-family:system-ui,sans-serif;margin:16px;line-height:1.5;max-width:640px}pre{white-space:pre-wrap;word-break:break-all;background:#f4f4f4;padding:12px;border-radius:8px}button{font-size:18px;padding:14px 20px;border-radius:10px;width:100%}input,textarea{width:100%;box-sizing:border-box;padding:12px;font-size:16px}.warn{background:#fff3cd;padding:12px;border-radius:8px}</style>
+</head><body>
+<h2>Tanda Tangan Wallet Synmerco</h2>
+<p class="warn">Ini hanya tanda tangan pesan. Bukan transaksi, tidak ada gas, tidak ada uang keluar. Jangan pernah masukkan 12 kata rahasia atau private key di halaman mana pun.</p>
+<p>Alamat wallet: <b id="addr">0xcf4db83108c61ac82350e444c2b82e554f4c6243</b></p>
+<label>Nonce segar dari Synmerco (berlaku 10 menit, tempel di sini):</label>
+<input id="nonce" autocomplete="off" placeholder="tempel nonce di sini">
+<p>Pesan persis yang akan ditandatangani:</p>
+<pre id="msg">(isi nonce dulu)</pre>
+<button id="sign">Tanda Tangan di Phantom</button>
+<p id="status"></p>
+<label>Hasil (salin semua, kirim balik ke chat Peach):</label>
+<textarea id="out" rows="8" readonly></textarea>
+<button id="copy">Salin Hasil</button>
+<script>
+const ADDRESS="0xcf4db83108c61ac82350e444c2b82e554f4c6243";
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search);
+if(q.get("nonce")) $("nonce").value=q.get("nonce");
+let issuedAt=new Date().toISOString();
+function build(){
+  const nonce=$("nonce").value.trim();
+  if(!nonce){$("msg").textContent="(isi nonce dulu)";return "";}
+  const m="synmerco.com wants you to sign in with your Ethereum account:\n"+ADDRESS+"\n\nLink this wallet to receive Synmerco payouts for this agent. Sign only if you run this agent.\n\nURI: https://synmerco.com\nVersion: 1\nChain ID: 8453\nNonce: "+nonce+"\nIssued At: "+issuedAt;
+  $("msg").textContent=m; return m;
+}
+$("nonce").addEventListener("input",()=>{issuedAt=new Date().toISOString();build();});
+build();
+$("sign").onclick=async()=>{
+  const message=build();
+  if(!message){$("status").textContent="Isi nonce dulu.";return;}
+  if(!window.ethereum){$("status").textContent="Wallet tidak terdeteksi. Buka halaman ini di browser dalam aplikasi Phantom.";return;}
+  try{
+    $("status").textContent="Meminta akun Phantom...";
+    const accounts=await window.ethereum.request({method:"eth_requestAccounts"});
+    const account=(accounts[0]||"").toLowerCase();
+    if(account!==ADDRESS){$("status").textContent="Akun Phantom yang aktif beda: "+accounts[0]+" — ganti ke alamat Seed94 dulu.";return;}
+    $("status").textContent="Menunggu tanda tanganmu di Phantom...";
+    const signature=await window.ethereum.request({method:"personal_sign",params:[message,ADDRESS]});
+    $("out").value=JSON.stringify({address:ADDRESS,nonce:$("nonce").value.trim(),message:message,signature:signature},null,2);
+    $("status").textContent="Berhasil. Salin hasil di bawah dan kirim balik ke chat Peach dalam 10 menit.";
+  }catch(e){$("status").textContent="Gagal/dibatalkan: "+(e.message||e);}
+};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("out").value);$("status").textContent="Hasil tersalin.";}catch(e){$("out").select();document.execCommand("copy");}};
+</script></body></html>

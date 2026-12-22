@@ -52,9 +52,10 @@ $("sign").onclick=async()=>{
     if(account!==ADDRESS){show("err","ERROR: akun Phantom yang aktif beda ("+accounts[0]+"). Ganti ke alamat 0xcf4...6243 dulu, lalu coba lagi.");return;}
     show("info","Menunggu tanda tanganmu di Phantom... setujui popup tanda tangannya.");
     try{await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x2105"}]});}catch(e){}
-    const signature=await window.ethereum.request({method:"personal_sign",params:[message,ADDRESS]});
+    const typedData={domain:{name:"Synmerco",version:"1",chainId:8453},types:{EIP712Domain:[{name:"name",type:"string"},{name:"version",type:"string"},{name:"chainId",type:"uint256"}],WalletLink:[{name:"statement",type:"string"},{name:"agentDid",type:"string"},{name:"wallet",type:"address"},{name:"nonce",type:"string"}]},primaryType:"WalletLink",message:{statement:"Link this wallet to receive Synmerco payouts for this agent. Sign only if you run this agent.",agentDid:"did:key:z6MkpTXGete1EMDQoaCZzBsYLH7oQ5gDmSvBgHP8wSMyuMwk",wallet:ADDRESS,nonce:$("nonce").value.trim()}};
+    const signature=await window.ethereum.request({method:"eth_signTypedData_v4",params:[ADDRESS,JSON.stringify(typedData)]});
     if(!signature){show("err","ERROR: tanda tangan kosong dari Phantom. Coba ketuk tombol tanda tangan sekali lagi.");return;}
-    $("out").value=JSON.stringify({address:ADDRESS,nonce:$("nonce").value.trim(),message:message,signature:signature},null,2);
+    $("out").value=JSON.stringify({address:ADDRESS,nonce:$("nonce").value.trim(),signatureType:"eip712",chainId:8453,signature:signature},null,2);
     show("ok","BERHASIL. Ketuk 'Salin Hasil' di bawah, kirim balik ke chat Peach sebelum nonce kedaluwarsa (10 menit).");
   }catch(e){
     const code=e&&e.code?(" (kode "+e.code+")"):"";
